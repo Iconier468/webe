@@ -3,13 +3,14 @@ import { Geist, Geist_Mono } from "next/font/google"
 
 import { Toaster } from "@/components/ui/sonner"
 import { TooltipProvider } from "@/components/ui/tooltip"
+import { APP_NAME } from "@/lib/constants"
 
 import "./globals.css"
 
 const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] })
 const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"] })
 
-const title = "WEBP Converter – Convert Images to WEBP Online"
+const title = `${APP_NAME} – Convert Images to WEBP Online`
 const description =
   "Convert JPG, PNG, AVIF and other image formats to WEBP quickly with our free online WEBP converter."
 
@@ -17,13 +18,13 @@ export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000"),
   title,
   description,
-  applicationName: "WEBP Converter",
+  applicationName: APP_NAME,
   keywords: ["webp converter", "jpg to webp", "png to webp", "avif to webp", "image optimizer"],
   alternates: { canonical: "/" },
   openGraph: {
     type: "website",
     url: "/",
-    siteName: "WEBP Converter",
+    siteName: APP_NAME,
     title,
     description,
   },

@@ -1,4 +1,4 @@
-# WEBP Converter
+# Webe
 
 Convert JPG, PNG, AVIF, BMP, TIFF and GIF images to WEBP in the browser. Images are converted server-side with Sharp and are never stored.
 

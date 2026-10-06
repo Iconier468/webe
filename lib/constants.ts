@@ -3,7 +3,7 @@
  * only ever need to be changed here.
  */
 
-export const APP_NAME = "WEBP Converter"
+export const APP_NAME = "Webe"
 export const COPYRIGHT_YEAR = 2026
 
 /** Maximum number of images per batch. */

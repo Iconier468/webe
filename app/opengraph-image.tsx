@@ -1,6 +1,8 @@
 import { ImageResponse } from "next/og"
 
-export const alt = "WEBP Converter – Convert Images to WEBP Online"
+import { APP_NAME } from "@/lib/constants"
+
+export const alt = `${APP_NAME} – Convert Images to WEBP Online`
 export const size = { width: 1200, height: 630 }
 export const contentType = "image/png"
 
@@ -38,7 +40,7 @@ export default function OpengraphImage() {
           >
             W
           </div>
-          WEBP Converter
+          {APP_NAME}
         </div>
         <div style={{ display: "flex", marginTop: 40, fontSize: 76, fontWeight: 700, letterSpacing: -2 }}>
           <span>Convert Images to</span>
