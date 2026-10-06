@@ -1,0 +1,80 @@
+"use client"
+
+import { MenuIcon } from "lucide-react"
+
+import { LogoMark } from "@/components/logo"
+import { Button } from "@/components/ui/button"
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu"
+import { APP_NAME } from "@/lib/constants"
+
+const NAV_LINKS = [
+  { href: "#how-it-works", label: "How It Works" },
+  { href: "#formats", label: "Supported Formats" },
+]
+
+const GITHUB_URL = "https://github.com"
+
+function GitHubIcon(props: React.SVGProps<SVGSVGElement>) {
+  return (
+    <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden {...props}>
+      <path d="M12 .5a11.5 11.5 0 0 0-3.64 22.41c.58.1.79-.25.79-.56v-2c-3.2.7-3.88-1.37-3.88-1.37-.52-1.33-1.28-1.69-1.28-1.69-1.05-.71.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.56-.29-5.25-1.28-5.25-5.69 0-1.26.45-2.29 1.19-3.1-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.84 1.19 3.1 0 4.42-2.7 5.4-5.27 5.68.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 12 .5Z" />
+    </svg>
+  )
+}
+
+export function Header() {
+  return (
+    <header className="sticky top-0 z-40 border-b border-border/70 bg-background/80 backdrop-blur-lg supports-backdrop-filter:bg-background/65">
+      <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
+        <a
+          href="#top"
+          className="flex items-center gap-2.5 rounded-lg font-semibold tracking-tight outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+        >
+          <LogoMark />
+          <span className="text-[15px]">{APP_NAME}</span>
+        </a>
+
+        <nav aria-label="Main" className="hidden items-center gap-1 sm:flex">
+          {NAV_LINKS.map((link) => (
+            <Button key={link.href} variant="ghost" size="lg" asChild>
+              <a href={link.href} className="px-3 text-muted-foreground hover:text-foreground">
+                {link.label}
+              </a>
+            </Button>
+          ))}
+          <Button variant="ghost" size="icon-lg" asChild>
+            <a href={GITHUB_URL} target="_blank" rel="noreferrer" aria-label="GitHub">
+              <GitHubIcon className="size-[18px]" />
+            </a>
+          </Button>
+        </nav>
+
+        <DropdownMenu modal={false}>
+          <DropdownMenuTrigger asChild>
+            <Button variant="outline" size="icon-lg" className="sm:hidden" aria-label="Open menu">
+              <MenuIcon />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="w-52">
+            {NAV_LINKS.map((link) => (
+              <DropdownMenuItem key={link.href} asChild className="h-10">
+                <a href={link.href}>{link.label}</a>
+              </DropdownMenuItem>
+            ))}
+            <DropdownMenuItem asChild className="h-10">
+              <a href={GITHUB_URL} target="_blank" rel="noreferrer">
+                <GitHubIcon className="size-4" />
+                GitHub
+              </a>
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </div>
+    </header>
+  )
+}
