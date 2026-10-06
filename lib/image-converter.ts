@@ -5,6 +5,7 @@ import {
   MAX_INPUT_PIXELS,
   MAX_WEBP_DIMENSION,
   SERVER_CONCURRENCY,
+  WEBP_EFFORT,
   type ImageFormat,
 } from "@/lib/constants"
 import type { ErrorCode } from "@/lib/errors"
@@ -109,7 +110,7 @@ export async function convertToWebp(input: Buffer, quality: number): Promise<Web
       }
 
       const { data, info } = await image
-        .webp({ quality, effort: 4 })
+        .webp({ quality, effort: WEBP_EFFORT })
         .toBuffer({ resolveWithObject: true })
 
       return {

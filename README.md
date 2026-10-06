@@ -18,7 +18,7 @@ Set `NEXT_PUBLIC_SITE_URL` in production so Open Graph URLs are absolute.
 
 Vercel Functions reject request and response bodies over **4.5 MB**. Images larger than that are routed through [Vercel Blob](https://vercel.com/docs/vercel-blob):
 
-1. In the Vercel project, open **Storage → Create → Blob**, choose **Public** access, and connect the store to the project. This adds `BLOB_READ_WRITE_TOKEN`.
+1. In the Vercel project, open **Storage → Create → Blob**, choose **Public** access and the **same region as the functions** (`regions` in [vercel.json](vercel.json), currently Mumbai `bom1`), and connect the store to the project. This adds `BLOB_READ_WRITE_TOKEN`. If the store and functions are in different regions, every large image crosses between them and conversion slows down noticeably.
 2. Add a `CRON_SECRET` environment variable (any long random string). It protects the daily cleanup job.
 3. Redeploy.
 

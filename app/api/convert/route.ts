@@ -1,3 +1,5 @@
+import { after } from "next/server"
+
 import type { ConvertResponse, ErrorResponse, FileResult } from "@/lib/api-types"
 import {
   deleteBlobs,
@@ -110,8 +112,9 @@ async function handleBlobRequest(request: Request) {
     console.error("[convert] blob request failed:", error)
     return errorResponse("SERVER_ERROR", 500)
   } finally {
-    // The original is never kept, whatever happened above.
-    await deleteBlobs([url])
+    // The original is never kept, whatever happened above. Deleting after the
+    // response is sent keeps it off the user's wait time.
+    after(() => deleteBlobs([url]))
   }
 }
 

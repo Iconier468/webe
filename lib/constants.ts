@@ -47,6 +47,12 @@ export const MAX_INPUT_PIXELS = 100_000_000
 /** WEBP cannot encode images larger than this in either dimension. */
 export const MAX_WEBP_DIMENSION = 16383
 
+/**
+ * libwebp encoder effort (0–6). 2 is about twice as fast as Sharp's default
+ * of 4 on large photos, for files roughly 1% larger.
+ */
+export const WEBP_EFFORT = 2
+
 export const QUALITY_MIN = 50
 export const QUALITY_MAX = 100
 export const DEFAULT_QUALITY = 85
