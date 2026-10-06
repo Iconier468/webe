@@ -22,6 +22,25 @@ export const MAX_FILE_SIZE = 20 * 1024 * 1024
 /** Hard cap for a single request body (all files plus multipart overhead). */
 export const MAX_REQUEST_SIZE = MAX_FILES_PER_REQUEST * MAX_FILE_SIZE + 1024 * 1024
 
+/**
+ * Vercel Functions reject request and response bodies over 4.5 MB. Files
+ * larger than this are uploaded to Vercel Blob instead of posted directly
+ * (when a Blob store is connected).
+ */
+export const DIRECT_UPLOAD_LIMIT = 4 * 1024 * 1024
+
+/**
+ * Converted images larger than this are handed back through Vercel Blob
+ * rather than inline, since base64 inflates them by a third.
+ */
+export const INLINE_RESPONSE_LIMIT = 3 * 1024 * 1024
+
+export const BLOB_PREFIX_UPLOADS = "uploads/"
+export const BLOB_PREFIX_CONVERTED = "converted/"
+
+/** Leftover blobs older than this are removed by the scheduled cleanup. */
+export const BLOB_MAX_AGE_MS = 60 * 60 * 1000
+
 /** Largest decoded image we accept, in pixels (protects server memory). */
 export const MAX_INPUT_PIXELS = 100_000_000
 

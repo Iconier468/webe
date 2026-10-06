@@ -27,6 +27,7 @@ export const ERROR_MESSAGES = {
   BAD_REQUEST: "Something was wrong with the upload. Please try again.",
   SERVER_ERROR: "Something went wrong on our side. Please try again.",
   NETWORK_ERROR: "Couldn't reach the server. Check your connection and try again.",
+  UPLOAD_FAILED: "Couldn't upload this image. Check your connection and try again.",
 } as const
 
 export type ErrorCode = keyof typeof ERROR_MESSAGES

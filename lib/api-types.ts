@@ -14,8 +14,20 @@ export interface ConvertedFile {
   height: number
   sourceFormat: ImageFormat
   frames: number
-  /** Base64-encoded WEBP bytes. */
-  data: string
+  /** Base64-encoded WEBP bytes, for small results. */
+  data?: string
+  /**
+   * Temporary Vercel Blob URL, for results too large to return inline. The
+   * client downloads it and then asks `/api/cleanup` to delete it.
+   */
+  url?: string
+}
+
+/** JSON body for converting an image previously uploaded to Vercel Blob. */
+export interface BlobConvertRequest {
+  quality: number
+  url: string
+  name: string
 }
 
 export interface FailedFile {

@@ -1,5 +1,14 @@
 import type { ConvertResponse, ErrorResponse, FileResult } from "@/lib/api-types"
 import {
+  deleteBlobs,
+  isBlobEnabled,
+  isOwnBlobUrl,
+  readBlob,
+  storeConverted,
+} from "@/lib/blob-storage"
+import {
+  BLOB_PREFIX_UPLOADS,
+  INLINE_RESPONSE_LIMIT,
   MAX_FILE_SIZE,
   MAX_FILES_PER_REQUEST,
   MAX_REQUEST_SIZE,
@@ -19,9 +28,10 @@ function errorResponse(code: ErrorCode, status: number) {
   return Response.json(body, { status, headers: NO_STORE })
 }
 
-function parseQuality(value: FormDataEntryValue | null): number | null {
-  if (typeof value !== "string" || !/^\d{1,3}$/.test(value.trim())) return null
-  const quality = Number(value)
+function parseQuality(value: unknown): number | null {
+  const text = typeof value === "number" ? String(value) : value
+  if (typeof text !== "string" || !/^\d{1,3}$/.test(text.trim())) return null
+  const quality = Number(text)
   return quality >= QUALITY_MIN && quality <= QUALITY_MAX ? quality : null
 }
 
@@ -29,11 +39,86 @@ function fail(originalName: string, code: ErrorCode): FileResult {
   return { ok: false, originalName, code, message: ERROR_MESSAGES[code] }
 }
 
-export async function POST(request: Request) {
-  const contentType = request.headers.get("content-type") ?? ""
-  if (!contentType.toLowerCase().startsWith("multipart/form-data")) {
+/**
+ * Converts one image and packages the result. Large results go back through
+ * Vercel Blob, since a Vercel Function can't return more than 4.5 MB.
+ */
+async function convertOne(
+  input: Buffer,
+  originalName: string,
+  outputName: string,
+  quality: number
+): Promise<FileResult> {
+  try {
+    const output = await convertToWebp(input, quality)
+    const result = {
+      ok: true as const,
+      originalName,
+      outputName,
+      originalSize: input.length,
+      outputSize: output.data.length,
+      width: output.width,
+      height: output.height,
+      sourceFormat: output.sourceFormat,
+      frames: output.frames,
+    }
+    if (output.data.length > INLINE_RESPONSE_LIMIT && isBlobEnabled()) {
+      return { ...result, url: await storeConverted(outputName, output.data) }
+    }
+    return { ...result, data: output.data.toString("base64") }
+  } catch (error) {
+    if (error instanceof ConversionError) return fail(originalName, error.code)
+    console.error("[convert] unexpected error:", error)
+    return fail(originalName, "CONVERSION_FAILED")
+  }
+}
+
+function respond(quality: number, results: FileResult[]) {
+  const body: ConvertResponse = { quality, results }
+  return Response.json(body, { headers: NO_STORE })
+}
+
+/** Converts an image the browser already uploaded to Vercel Blob. */
+async function handleBlobRequest(request: Request) {
+  if (!isBlobEnabled()) return errorResponse("BAD_REQUEST", 400)
+
+  let body: Record<string, unknown>
+  try {
+    body = await request.json()
+  } catch {
     return errorResponse("BAD_REQUEST", 400)
   }
+
+  const quality = parseQuality(body.quality)
+  if (quality === null) return errorResponse("INVALID_QUALITY", 400)
+  if (!isOwnBlobUrl(body.url, BLOB_PREFIX_UPLOADS)) return errorResponse("BAD_REQUEST", 400)
+
+  const url = body.url
+  const originalName = (typeof body.name === "string" ? body.name : "image").slice(0, 255)
+
+  try {
+    if (!isAllowedExtension(originalName)) return respond(quality, [fail(originalName, "UNSUPPORTED_TYPE")])
+
+    const input = await readBlob(url)
+    // Missing (or, despite the upload token's cap, oversized) upload.
+    if (!input) return respond(quality, [fail(originalName, "UPLOAD_FAILED")])
+    if (input.length === 0) return respond(quality, [fail(originalName, "EMPTY_FILE")])
+
+    const result = await convertOne(input, originalName, toWebpName(originalName), quality)
+    return respond(quality, [result])
+  } catch (error) {
+    console.error("[convert] blob request failed:", error)
+    return errorResponse("SERVER_ERROR", 500)
+  } finally {
+    // The original is never kept, whatever happened above.
+    await deleteBlobs([url])
+  }
+}
+
+export async function POST(request: Request) {
+  const contentType = (request.headers.get("content-type") ?? "").toLowerCase()
+  if (contentType.startsWith("application/json")) return handleBlobRequest(request)
+  if (!contentType.startsWith("multipart/form-data")) return errorResponse("BAD_REQUEST", 400)
 
   // Reject oversized bodies before buffering them into memory.
   const contentLength = Number(request.headers.get("content-length"))
@@ -65,36 +150,15 @@ export async function POST(request: Request) {
     const results = await Promise.all(
       files.map(async (file, index): Promise<FileResult> => {
         const originalName = file.name.slice(0, 255)
-
         if (file.size === 0) return fail(originalName, "EMPTY_FILE")
         if (file.size > MAX_FILE_SIZE) return fail(originalName, "FILE_TOO_LARGE")
         if (!isAllowedExtension(file.name)) return fail(originalName, "UNSUPPORTED_TYPE")
 
-        try {
-          const input = Buffer.from(await file.arrayBuffer())
-          const output = await convertToWebp(input, quality)
-          return {
-            ok: true,
-            originalName,
-            outputName: outputNames[index],
-            originalSize: file.size,
-            outputSize: output.data.length,
-            width: output.width,
-            height: output.height,
-            sourceFormat: output.sourceFormat,
-            frames: output.frames,
-            data: output.data.toString("base64"),
-          }
-        } catch (error) {
-          if (error instanceof ConversionError) return fail(originalName, error.code)
-          console.error("[convert] unexpected error:", error)
-          return fail(originalName, "CONVERSION_FAILED")
-        }
+        const input = Buffer.from(await file.arrayBuffer())
+        return convertOne(input, originalName, outputNames[index], quality)
       })
     )
-
-    const body: ConvertResponse = { quality, results }
-    return Response.json(body, { headers: NO_STORE })
+    return respond(quality, results)
   } catch (error) {
     console.error("[convert] request failed:", error)
     return errorResponse("SERVER_ERROR", 500)
